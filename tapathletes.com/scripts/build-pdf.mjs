@@ -120,6 +120,53 @@ try {
     `,
   });
 
+  // Some sections are taller than one Letter page, and the clip above would cut
+  // their last lines off. Close up the white space on those pages first, then
+  // scale only what still doesn't fit. Fail rather than ship cut-off content.
+  const MIN_ZOOM = 0.85;
+  const fit = await page.evaluate(
+    ({ width, height, minZoom }) => {
+      const style = document.createElement('style');
+      style.textContent = `
+        .page.pdf-tight { padding-top: 48px !important; padding-bottom: 40px !important; }
+        .pdf-tight .page-head { margin-bottom: 20px !important; }
+        .pdf-tight .section-head { margin-bottom: 14px !important; }
+        .pdf-tight .section-head .heading-xl { margin-top: 0 !important; }
+        .pdf-tight .two-col { margin-bottom: 18px !important; }
+        .pdf-tight .two-col > *, .pdf-tight .step .body { margin-top: 0 !important; margin-bottom: 0 !important; }
+        .pdf-tight .phase { padding: 16px 0 !important; }
+        .pdf-tight .step { padding: 18px 0 !important; }
+        .pdf-tight .plan { padding: 20px 26px !important; }
+        .pdf-tight .plans { margin-bottom: 18px !important; }
+        .pdf-tight .intro-card { padding: 16px 26px !important; }
+        .pdf-tight .contact-block { margin-top: 20px !important; padding-top: 16px !important; }
+        .pdf-tight .contact-block .body { margin: 0 !important; }
+        .pdf-tight .page-foot { padding-top: 12px !important; }
+      `;
+      document.head.append(style);
+      const over = (el) => el.scrollHeight > el.clientHeight + 1;
+      return [...document.querySelectorAll('.page')].map((el) => {
+        const name = el.dataset.screenLabel;
+        if (!over(el)) return { name, tight: false, zoom: 1, ok: true };
+        el.classList.add('pdf-tight');
+        let zoom = 1;
+        while (over(el) && zoom > minZoom) {
+          zoom = Math.round((zoom - 0.01) * 100) / 100;
+          el.style.setProperty('zoom', String(zoom));
+          el.style.setProperty('width', `${width / zoom}px`, 'important');
+          for (const k of ['height', 'min-height', 'max-height']) {
+            el.style.setProperty(k, `${height / zoom}px`, 'important');
+          }
+        }
+        return { name, tight: true, zoom, ok: !over(el) };
+      });
+    },
+    { width: PAGE_CSS_WIDTH, height: PAGE_CSS_HEIGHT, minZoom: MIN_ZOOM },
+  );
+  for (const f of fit) console.log(`[build-pdf] ${f.name}: ${f.tight ? `tightened, zoom ${f.zoom}` : 'fits'}`);
+  const cut = fit.filter((f) => !f.ok).map((f) => f.name);
+  if (cut.length) throw new Error(`Content does not fit on: ${cut.join(', ')}`);
+
   await page.pdf({
     path: OUTPUT,
     format: 'Letter',
