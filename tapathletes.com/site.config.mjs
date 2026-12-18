@@ -37,7 +37,7 @@ export const ORG = {
   image: `${BASE}/images/og-card.png`,
   description:
     'TAP Athletes is a baseball pitching academy in Rogers, Arkansas, serving youth and high-school pitchers ages 8 and up. TAP trains pitching only — no hitting, no fielding, no general athletic training. Programs are progression-based: athletes are assessed, placed at a level that matches their current mechanics, and advance by demonstrating skills rather than by aging up.',
-  telephone: '+1-833-860-2711',
+  telephone: '+1-479-295-0392',
   email: 'support@tapathletes.com',
   address: {
     '@type': 'PostalAddress',
