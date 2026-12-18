@@ -41,7 +41,7 @@ export const ORG = {
   email: 'support@tapathletes.com',
   address: {
     '@type': 'PostalAddress',
-    streetAddress: '1751 S 1st Street',
+    streetAddress: '2420 S 8th St. Ste 104',
     addressLocality: 'Rogers',
     addressRegion: 'AR',
     postalCode: '72758',
